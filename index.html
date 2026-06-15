@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Risha Boutique – Kalitala, Bogra</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #FBF7F4;
+    color: #1a1a1a;
+    overflow-x: hidden;
+  }
+
+  /* ===== CART SIDEBAR ===== */
+  #cart-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+  }
+  #cart-panel {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: min(420px, 100vw);
+    background: #fff;
+    z-index: 1001;
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(.4,0,.2,1);
+    box-shadow: -6px 0 40px rgba(0,0,0,0.15);
+  }
+  #cart-panel.open { transform: translateX(0); }
+  #cart-overlay.open { display: block; }
+  .cart-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid #f0e8e0;
+    background: linear-gradient(135deg,#c8506a,#9b3055);
+    color: #fff;
+  }
+  .cart-header h2 { font-family:'Playfair Display',serif; font-size:1.3rem; }
+  .close-cart {
+    background: rgba(255,255,255,0.2); border: none; color: #fff;
+    width:32px; height:32px; border-radius:50%; cursor:pointer;
+    font-size:1.1rem; display:flex; align-items:center; justify-content:center;
+    transition: background 0.2s;
+  }
+  .close-cart:hover { background: rgba(255,255,255,0.35); }
+  #cart-items { flex:1; overflow-y:auto; padding:16px 24px; }
+  .cart-empty { text-align:center; padding:60px 20px; color:#999; }
+  .cart-empty svg { margin-bottom:16px; opacity:0.4; }
+  .cart-item {
+    display:flex; gap:12px; padding:14px 0;
+    border-bottom:1px solid #f0e8e0; align-items:center;
+  }
+  .cart-item img { width:64px; height:80px; object-fit:cover; border-radius:6px; flex-shrink:0; }
+  .cart-item-info { flex:1; }
+  .cart-item-name { font-weight:600; font-size:.9rem; line-height:1.3; }
+  .cart-item-price { color:#c8506a; font-size:.85rem; font-weight:600; margin-top:3px; }
+  .cart-item-qty {
+    display:flex; align-items:center; gap:8px; margin-top:8px;
+  }
+  .qty-btn {
+    width:26px; height:26px; border:1px solid #e0d0c8; background:#fff;
+    border-radius:50%; cursor:pointer; font-size:.9rem; display:flex;
+    align-items:center; justify-content:center; transition:background 0.2s;
+  }
+  .qty-btn:hover { background:#f5e6e0; }
+  .qty-num { font-size:.85rem; font-weight:600; min-width:18px; text-align:center; }
+  .remove-item { background:none; border:none; cursor:pointer; color:#ccc; font-size:1rem; margin-left:auto; }
+  .remove-item:hover { color:#c8506a; }
+  .cart-footer { padding:20px 24px; border-top:1px solid #f0e8e0; background:#fafafa; }
+  .cart-total { display:flex; justify-content:space-between; font-weight:700; font-size:1.05rem; margin-bottom:16px; }
+  .cart-actions { display:flex; flex-direction:column; gap:10px; }
+  .btn-whatsapp, .btn-messenger, .btn-checkout {
+    padding:13px; border:none; border-radius:10px; font-size:.95rem;
+    font-weight:600; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; gap:8px; transition:opacity 0.2s, transform 0.1s;
+    text-decoration:none; color:#fff;
+  }
+  .btn-whatsapp { background:#25D366; }
+  .btn-messenger { background:#0084FF; }
+  .btn-checkout { background:linear-gradient(135deg,#c8506a,#9b3055); }
+  .btn-whatsapp:hover, .btn-messenger:hover, .btn-checkout:hover { opacity:0.88; transform:translateY(-1px); }
+
+  /* ===== TOPBAR ===== */
+  .topbar {
+    background:linear-gradient(135deg,#9b3055,#c8506a);
+    color:#fff; text-align:center; padding:9px 16px;
+    font-size:.82rem; letter-spacing:.04em;
+  }
+  .topbar a { color:#ffd6e0; text-decoration:none; }
+
+  /* ===== NAVBAR ===== */
+  nav {
+    position: sticky; top:0; z-index:200;
+    background:rgba(251,247,244,0.96);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid #f0e0d6;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 5vw;
+  }
+  .brand {
+    font-family:'Playfair Display',serif;
+    font-size:1.6rem; font-weight:700;
+    color:#9b3055; text-decoration:none;
+    letter-spacing:-.02em;
+  }
+  .brand span { color:#c8506a; font-style:italic; }
+  .nav-links { display:flex; gap:28px; list-style:none; }
+  .nav-links a {
+    text-decoration:none; font-size:.88rem; font-weight:500;
+    color:#555; letter-spacing:.04em; text-transform:uppercase;
+    transition:color 0.2s;
+  }
+  .nav-links a:hover { color:#c8506a; }
+  .cart-btn {
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; border:none; border-radius:50px; padding:9px 20px;
+    font-size:.88rem; font-weight:600; cursor:pointer;
+    display:flex; align-items:center; gap:8px; transition:opacity 0.2s;
+    font-family:'DM Sans',sans-serif;
+  }
+  .cart-btn:hover { opacity:0.85; }
+  #cart-count {
+    background:#fff; color:#9b3055; border-radius:50%;
+    width:20px; height:20px; font-size:.72rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height:88vh; display:flex; align-items:center;
+    padding:0 5vw;
+    background:linear-gradient(135deg, #FBF0F3 0%, #F5E8EC 40%, #FBF7F4 100%);
+    position:relative; overflow:hidden;
+  }
+  .hero::before {
+    content:''; position:absolute; right:-60px; top:-60px;
+    width:520px; height:520px; border-radius:50%;
+    background:radial-gradient(circle,#f0c4d0 0%,transparent 70%);
+    pointer-events:none;
+  }
+  .hero::after {
+    content:''; position:absolute; left:-80px; bottom:-80px;
+    width:400px; height:400px; border-radius:50%;
+    background:radial-gradient(circle,#e8c0ce 0%,transparent 70%);
+    pointer-events:none;
+  }
+  .hero-content { max-width:560px; z-index:1; }
+  .hero-eyebrow {
+    display:inline-block; background:rgba(200,80,106,0.12);
+    color:#9b3055; font-size:.78rem; font-weight:600;
+    letter-spacing:.1em; text-transform:uppercase;
+    padding:5px 14px; border-radius:50px; margin-bottom:20px;
+  }
+  .hero h1 {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(2.4rem,5.5vw,3.8rem);
+    font-weight:700; line-height:1.12;
+    color:#1a1a1a; margin-bottom:18px;
+  }
+  .hero h1 em { color:#c8506a; font-style:italic; }
+  .hero p {
+    font-size:1.05rem; color:#666; line-height:1.7;
+    margin-bottom:32px; max-width:440px;
+  }
+  .hero-cta { display:flex; gap:14px; flex-wrap:wrap; }
+  .btn-primary {
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; padding:14px 32px; border-radius:50px;
+    font-weight:600; font-size:.95rem; border:none; cursor:pointer;
+    text-decoration:none; transition:transform 0.2s, box-shadow 0.2s;
+    box-shadow:0 6px 24px rgba(155,48,85,0.28);
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(155,48,85,0.36); }
+  .btn-secondary {
+    background:transparent; color:#9b3055; padding:14px 28px;
+    border-radius:50px; font-weight:600; font-size:.95rem;
+    border:2px solid #c8506a; cursor:pointer; text-decoration:none;
+    transition:background 0.2s, color 0.2s;
+  }
+  .btn-secondary:hover { background:#c8506a; color:#fff; }
+  .hero-images {
+    flex:1; display:flex; justify-content:flex-end; gap:16px;
+    align-items:center; z-index:1; padding-left:40px;
+  }
+  .hero-img-card {
+    border-radius:20px; overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,0.14);
+  }
+  .hero-img-card img { width:220px; height:300px; object-fit:cover; display:block; }
+  .hero-img-card.tall img { width:180px; height:360px; }
+  .hero-img-card:first-child { transform:translateY(30px); }
+  .hero-img-card:last-child { transform:translateY(-20px); }
+
+  /* ===== STATS ===== */
+  .stats {
+    display:flex; justify-content:center; gap:0;
+    background:#fff; padding:28px 5vw;
+    border-bottom:1px solid #f0e0d6;
+    flex-wrap:wrap;
+  }
+  .stat {
+    flex:1; min-width:140px; text-align:center;
+    padding:16px; border-right:1px solid #f0e0d6;
+  }
+  .stat:last-child { border-right:none; }
+  .stat-num { font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:#9b3055; }
+  .stat-label { font-size:.8rem; color:#888; text-transform:uppercase; letter-spacing:.05em; margin-top:2px; }
+
+  /* ===== SECTION TITLES ===== */
+  .section-head { text-align:center; padding:64px 5vw 40px; }
+  .section-head .eyebrow {
+    color:#c8506a; font-size:.78rem; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; display:block; margin-bottom:12px;
+  }
+  .section-head h2 {
+    font-family:'Playfair Display',serif;
+    font-size:clamp(1.8rem,3.5vw,2.8rem); font-weight:700;
+    color:#1a1a1a; margin-bottom:14px;
+  }
+  .section-head p { color:#777; font-size:.97rem; line-height:1.7; max-width:520px; margin:0 auto; }
+
+  /* ===== CATEGORY FILTER ===== */
+  .filter-bar {
+    display:flex; justify-content:center; gap:10px;
+    padding:0 5vw 32px; flex-wrap:wrap;
+  }
+  .filter-btn {
+    background:#fff; border:1.5px solid #e8d8d0; border-radius:50px;
+    padding:8px 22px; font-size:.85rem; font-weight:500; cursor:pointer;
+    transition:all 0.2s; color:#555; font-family:'DM Sans',sans-serif;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; border-color:transparent;
+  }
+
+  /* ===== PRODUCT GRID ===== */
+  .products { padding:0 5vw 80px; }
+  .product-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
+    gap:24px;
+  }
+  .product-card {
+    background:#fff; border-radius:16px; overflow:hidden;
+    box-shadow:0 4px 20px rgba(0,0,0,0.07);
+    transition:transform 0.25s, box-shadow 0.25s;
+    position:relative;
+  }
+  .product-card:hover { transform:translateY(-6px); box-shadow:0 14px 40px rgba(0,0,0,0.13); }
+  .product-img {
+    width:100%; aspect-ratio:3/4; object-fit:cover; display:block;
+  }
+  .badge {
+    position:absolute; top:12px; left:12px;
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; font-size:.7rem; font-weight:700; letter-spacing:.06em;
+    text-transform:uppercase; padding:4px 10px; border-radius:50px;
+  }
+  .badge.sold-out { background:#888; }
+  .product-info { padding:16px 18px 18px; }
+  .product-info h3 { font-size:.95rem; font-weight:600; color:#1a1a1a; line-height:1.3; margin-bottom:5px; }
+  .product-meta { display:flex; align-items:center; justify-content:space-between; margin-top:4px; }
+  .product-category { font-size:.75rem; color:#bbb; text-transform:uppercase; letter-spacing:.06em; }
+  .product-price { font-family:'Playfair Display',serif; font-size:1.05rem; font-weight:700; color:#9b3055; }
+  .product-old-price { font-size:.8rem; color:#ccc; text-decoration:line-through; margin-right:6px; font-family:'DM Sans',sans-serif; font-weight:400; }
+  .add-to-cart-btn {
+    width:100%; margin-top:14px; padding:11px;
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; border:none; border-radius:10px;
+    font-size:.88rem; font-weight:600; cursor:pointer;
+    transition:opacity 0.2s, transform 0.1s; font-family:'DM Sans',sans-serif;
+  }
+  .add-to-cart-btn:hover { opacity:0.88; transform:scale(0.98); }
+  .add-to-cart-btn:disabled { background:#ccc; cursor:not-allowed; transform:none; }
+
+  /* ===== BANNER ===== */
+  .promo-banner {
+    margin:0 5vw 60px;
+    border-radius:24px; overflow:hidden;
+    background:linear-gradient(135deg,#9b3055 0%,#c8506a 50%,#e8847a 100%);
+    padding:56px 64px; color:#fff;
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:24px;
+    position:relative; overflow:hidden;
+  }
+  .promo-banner::before {
+    content:'✦'; position:absolute; right:80px; top:20px;
+    font-size:6rem; opacity:.1; color:#fff;
+  }
+  .promo-banner::after {
+    content:'✦'; position:absolute; right:180px; bottom:10px;
+    font-size:3rem; opacity:.08; color:#fff;
+  }
+  .promo-text h2 { font-family:'Playfair Display',serif; font-size:clamp(1.6rem,3vw,2.4rem); margin-bottom:8px; }
+  .promo-text p { opacity:.85; font-size:.95rem; max-width:400px; line-height:1.6; }
+  .promo-cta {
+    display:flex; gap:12px; flex-wrap:wrap;
+  }
+  .btn-light {
+    background:#fff; color:#9b3055; padding:13px 28px; border-radius:50px;
+    font-weight:700; font-size:.9rem; border:none; cursor:pointer;
+    text-decoration:none; transition:transform 0.2s, box-shadow 0.2s;
+    box-shadow:0 4px 20px rgba(0,0,0,0.15);
+  }
+  .btn-light:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,0,0,0.22); }
+  .btn-outline-light {
+    background:transparent; color:#fff; padding:13px 24px;
+    border-radius:50px; font-weight:600; font-size:.9rem;
+    border:2px solid rgba(255,255,255,0.6); cursor:pointer;
+    text-decoration:none; transition:background 0.2s;
+  }
+  .btn-outline-light:hover { background:rgba(255,255,255,0.15); }
+
+  /* ===== HOW TO ORDER ===== */
+  .how-to { padding:0 5vw 80px; }
+  .how-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:24px; }
+  .how-card {
+    background:#fff; border-radius:16px; padding:32px 24px;
+    text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.06);
+    border-bottom:4px solid transparent;
+    transition:border-color 0.2s, transform 0.2s;
+  }
+  .how-card:hover { border-bottom-color:#c8506a; transform:translateY(-4px); }
+  .how-icon { font-size:2.4rem; margin-bottom:14px; }
+  .how-card h3 { font-size:1rem; font-weight:700; margin-bottom:8px; color:#1a1a1a; }
+  .how-card p { font-size:.85rem; color:#888; line-height:1.6; }
+  .how-card a { color:#c8506a; font-weight:600; text-decoration:none; }
+
+  /* ===== TESTIMONIALS ===== */
+  .testimonials { background:#fff; padding:0 5vw 80px; }
+  .testimonial-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:24px; }
+  .testimonial-card {
+    background:#FBF7F4; border-radius:16px; padding:28px 24px;
+    border-left:4px solid #c8506a;
+  }
+  .stars { color:#F59E0B; font-size:1rem; margin-bottom:10px; }
+  .testimonial-card p { font-size:.9rem; color:#555; line-height:1.7; font-style:italic; margin-bottom:14px; }
+  .reviewer { display:flex; align-items:center; gap:10px; }
+  .reviewer-avatar {
+    width:38px; height:38px; border-radius:50%;
+    background:linear-gradient(135deg,#c8506a,#9b3055);
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.9rem;
+  }
+  .reviewer-name { font-size:.85rem; font-weight:600; }
+  .reviewer-city { font-size:.75rem; color:#aaa; }
+
+  /* ===== CONTACT ===== */
+  .contact { background:linear-gradient(135deg,#1a1a1a,#2d2d2d); color:#fff; padding:80px 5vw; }
+  .contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:60px; max-width:900px; margin:0 auto; }
+  .contact h2 { font-family:'Playfair Display',serif; font-size:clamp(1.8rem,3vw,2.4rem); margin-bottom:16px; }
+  .contact p { opacity:.75; line-height:1.7; margin-bottom:28px; }
+  .contact-detail { display:flex; align-items:flex-start; gap:14px; margin-bottom:20px; }
+  .c-icon { font-size:1.3rem; margin-top:2px; }
+  .c-label { font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; opacity:.5; }
+  .c-val { font-weight:500; margin-top:2px; }
+  .contact-social { display:flex; gap:12px; margin-top:28px; flex-wrap:wrap; }
+  .social-btn {
+    padding:10px 22px; border-radius:50px; font-weight:600; font-size:.85rem;
+    cursor:pointer; text-decoration:none; display:flex; align-items:center; gap:8px;
+    border:none; transition:opacity 0.2s;
+  }
+  .social-btn:hover { opacity:.85; }
+  .s-wa { background:#25D366; color:#fff; }
+  .s-fb { background:#0084FF; color:#fff; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background:#111; color:#aaa; text-align:center;
+    padding:24px 5vw; font-size:.82rem; line-height:1.7;
+  }
+  footer span { color:#c8506a; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position:fixed; bottom:32px; left:50%; transform:translateX(-50%) translateY(80px);
+    background:#1a1a1a; color:#fff; padding:13px 24px; border-radius:50px;
+    font-size:.88rem; font-weight:500; z-index:999;
+    transition:transform 0.3s, opacity 0.3s; opacity:0;
+    box-shadow:0 6px 24px rgba(0,0,0,0.25);
+    white-space:nowrap;
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+  /* ===== MOBILE ===== */
+  @media(max-width:768px){
+    .hero { flex-direction:column; padding-top:50px; padding-bottom:50px; min-height:auto; }
+    .hero-images { padding:30px 0 0; justify-content:center; }
+    .hero-img-card img { width:140px; height:200px; }
+    .hero-img-card.tall img { width:120px; height:240px; }
+    nav .nav-links { display:none; }
+    .contact-grid { grid-template-columns:1fr; }
+    .promo-banner { padding:36px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CART OVERLAY -->
+<div id="cart-overlay" onclick="toggleCart()"></div>
+<div id="cart-panel">
+  <div class="cart-header">
+    <h2>🛍️ Your Cart</h2>
+    <button class="close-cart" onclick="toggleCart()">✕</button>
+  </div>
+  <div id="cart-items">
+    <div class="cart-empty" id="cart-empty">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <p>Your cart is empty.<br>Add some beautiful pieces!</p>
+    </div>
+  </div>
+  <div class="cart-footer">
+    <div class="cart-total">
+      <span>Total</span>
+      <span id="cart-total-price">৳0</span>
+    </div>
+    <div class="cart-actions">
+      <a href="#" class="btn-whatsapp" onclick="orderWhatsApp(); return false;">
+        📱 Order via WhatsApp
+      </a>
+      <a href="#" class="btn-messenger" onclick="orderMessenger(); return false;">
+        💬 Order via Messenger
+      </a>
+      <button class="btn-checkout" onclick="checkout()">🛒 Place Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  🚚 Free delivery in Bogra city &nbsp;|&nbsp; Order on
+  <a href="https://wa.me/8801585241556" target="_blank">WhatsApp</a> or
+  <a href="https://m.me/rishaBoutique" target="_blank">Messenger</a>
+</div>
+
+<!-- NAVBAR -->
+<nav>
+  <a href="#" class="brand">Risha <span>Boutique</span></a>
+  <ul class="nav-links">
+    <li><a href="#products">Shop</a></li>
+    <li><a href="#how-to-order">How to Order</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="cart-btn" onclick="toggleCart()">
+    🛍️ Cart <span id="cart-count">0</span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <span class="hero-eyebrow">✦ New Collection 2025</span>
+    <h1>Where Style Meets <em>Elegance</em></h1>
+    <p>Curated boutique fashion for the modern woman — from everyday chic to festive glamour. Authentic pieces, delivered to your door in Bogra.</p>
+    <div class="hero-cta">
+      <a href="#products" class="btn-primary">Shop Now</a>
+      <a href="https://wa.me/8801585241556" class="btn-secondary" target="_blank">📱 WhatsApp Us</a>
+    </div>
+  </div>
+  <div class="hero-images">
+    <div class="hero-img-card">
+      <img src="https://images.unsplash.com/photo-1594938298603-eb8d2c81cf84?w=400&h=560&fit=crop&q=80" alt="Elegant fashion" />
+    </div>
+    <div class="hero-img-card tall">
+      <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=360&h=500&fit=crop&q=80" alt="Boutique collection" />
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Happy Customers</div></div>
+  <div class="stat"><div class="stat-num">40+</div><div class="stat-label">Styles Available</div></div>
+  <div class="stat"><div class="stat-num">4.9★</div><div class="stat-label">Customer Rating</div></div>
+  <div class="stat"><div class="stat-num">2 yr</div><div class="stat-label">In Business</div></div>
+</div>
+
+<!-- PRODUCTS SECTION -->
+<div id="products">
+  <div class="section-head">
+    <span class="eyebrow">Our Collection</span>
+    <h2>Handpicked Styles For You</h2>
+    <p>From traditional elegance to modern chic — discover pieces that celebrate your style.</p>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterProducts('all',this)">All</button>
+    <button class="filter-btn" onclick="filterProducts('kurti',this)">Kurti</button>
+    <button class="filter-btn" onclick="filterProducts('salwar',this)">Salwar Kameez</button>
+    <button class="filter-btn" onclick="filterProducts('gown',this)">Gown & Dress</button>
+    <button class="filter-btn" onclick="filterProducts('tops',this)">Tops & Blouse</button>
+    <button class="filter-btn" onclick="filterProducts('lehenga',this)">Lehenga</button>
+  </div>
+
+  <div class="products">
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+</div>
+
+<!-- PROMO BANNER -->
+<div class="promo-banner">
+  <div class="promo-text">
+    <h2>Eid & Festival Special 🎉</h2>
+    <p>Get exclusive discount on bridal sets and festive collections. Limited pieces available — order early to secure yours!</p>
+  </div>
+  <div class="promo-cta">
+    <a href="https://wa.me/8801585241556?text=Hello%20Risha%20Boutique!%20I%20want%20to%20know%20about%20your%20festival%20special%20offer." class="btn-light" target="_blank">📱 Claim via WhatsApp</a>
+    <a href="#products" class="btn-outline-light">Browse Collection</a>
+  </div>
+</div>
+
+<!-- HOW TO ORDER -->
+<section id="how-to-order">
+  <div class="section-head">
+    <span class="eyebrow">Easy Shopping</span>
+    <h2>How To Order</h2>
+    <p>Three simple ways to shop with us — choose what's easiest for you.</p>
+  </div>
+  <div class="how-to">
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-icon">🛒</div>
+        <h3>Order via Cart</h3>
+        <p>Browse our collection, add items to your cart and place your order directly on this website. We'll confirm via phone.</p>
+      </div>
+      <div class="how-card">
+        <div class="how-icon">📱</div>
+        <h3>WhatsApp Order</h3>
+        <p>Message us the item names on WhatsApp. Quick, personal, and easy. <br><a href="https://wa.me/8801585241556" target="_blank">0415852415556</a></p>
+      </div>
+      <div class="how-card">
+        <div class="how-icon">💬</div>
+        <h3>Facebook Messenger</h3>
+        <p>Find us on Facebook and send a message. We respond quickly and love talking about fashion! <a href="https://m.me/rishaBoutique" target="_blank">Message Us</a></p>
+      </div>
+      <div class="how-card">
+        <div class="how-icon">🏪</div>
+        <h3>Visit Our Shop</h3>
+        <p>Come see the collection in person at <strong>Kalitala, Bogra</strong>. We'd love to welcome you!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-head">
+    <span class="eyebrow">Customer Love</span>
+    <h2>What Our Customers Say</h2>
+  </div>
+  <div style="padding:0 5vw 80px">
+    <div class="testimonial-grid">
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p>"I ordered a kurti set and it arrived so beautifully packaged. The quality is amazing and the fit was perfect. Will definitely order again!"</p>
+        <div class="reviewer"><div class="reviewer-avatar">S</div><div><div class="reviewer-name">Sumaiya Akter</div><div class="reviewer-city">Bogra</div></div></div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p>"Risha Boutique has the most beautiful collections. I got a lehenga for Eid and everyone was asking where I bought it from. Highly recommend!"</p>
+        <div class="reviewer"><div class="reviewer-avatar">N</div><div><div class="reviewer-name">Nusrat Jahan</div><div class="reviewer-city">Bogra Sadar</div></div></div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p>"Very responsive on WhatsApp. Ordered my dress and received it the next day. The fabric quality is excellent. 100% genuine boutique!"</p>
+        <div class="reviewer"><div class="reviewer-avatar">R</div><div><div class="reviewer-name">Rima Begum</div><div class="reviewer-city">Sherpur, Bogra</div></div></div>
+      </div>
+      <div class="testimonial-card">
+        <div class="stars">★★★★★</div>
+        <p>"Such a lovely boutique! The owner personally helped me pick the right size. Customer service is fantastic and the clothes are stunning."</p>
+        <div class="reviewer"><div class="reviewer-avatar">F</div><div><div class="reviewer-name">Fatema Khatun</div><div class="reviewer-city">Gabtoli, Bogra</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <div class="contact-grid">
+    <div>
+      <h2>Visit or Contact Us</h2>
+      <p>We're always happy to assist you find the perfect outfit. Visit our shop or reach us anytime on WhatsApp or Messenger.</p>
+      <div class="contact-detail">
+        <span class="c-icon">📍</span>
+        <div><div class="c-label">Address</div><div class="c-val">Kalitala, Bogra, Bangladesh</div></div>
+      </div>
+      <div class="contact-detail">
+        <span class="c-icon">📞</span>
+        <div><div class="c-label">Mobile / WhatsApp</div><div class="c-val">0415852415556</div></div>
+      </div>
+      <div class="contact-detail">
+        <span class="c-icon">🕐</span>
+        <div><div class="c-label">Shop Hours</div><div class="c-val">10:00 AM – 9:00 PM (Everyday)</div></div>
+      </div>
+      <div class="contact-social">
+        <a href="https://wa.me/8801585241556" class="social-btn s-wa" target="_blank">📱 WhatsApp</a>
+        <a href="https://m.me/rishaBoutique" class="social-btn s-fb" target="_blank">💬 Messenger</a>
+      </div>
+    </div>
+    <div>
+      <h2>Send Us a Message</h2>
+      <p>Tell us what you're looking for and we'll get back to you right away!</p>
+      <div style="background:rgba(255,255,255,0.08);border-radius:16px;padding:28px;">
+        <input id="msg-name" type="text" placeholder="Your Name" style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:.9rem;margin-bottom:12px;font-family:'DM Sans',sans-serif;outline:none;" />
+        <input id="msg-phone" type="text" placeholder="Your Phone Number" style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:.9rem;margin-bottom:12px;font-family:'DM Sans',sans-serif;outline:none;" />
+        <textarea id="msg-body" placeholder="What are you looking for? (e.g., Red kurti, size M)" rows="4" style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:.9rem;resize:none;font-family:'DM Sans',sans-serif;outline:none;"></textarea>
+        <button onclick="sendWhatsAppMessage()" style="width:100%;margin-top:14px;padding:13px;background:linear-gradient(135deg,#c8506a,#9b3055);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;">Send via WhatsApp →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 <span>Risha Boutique</span> — Kalitala, Bogra, Bangladesh</p>
+  <p style="margin-top:6px">Made with ❤️ for fashion lovers | 📞 0415852415556</p>
+</footer>
+
+<script>
+// ===== PRODUCT DATA =====
+const products = [
+  { id:1, name:"Rose Pink Embroidered Kurti", category:"kurti", price:850, oldPrice:1100, image:"https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:2, name:"Royal Blue Salwar Kameez Set", category:"salwar", price:1450, oldPrice:1800, image:"https://images.unsplash.com/photo-1614886137799-66fa0f19e00d?w=400&h=530&fit=crop&q=80", badge:"Hot" },
+  { id:3, name:"Floral Maxi Evening Gown", category:"gown", price:2200, oldPrice:2800, image:"https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:4, name:"Peach Georgette Kurti Pant", category:"kurti", price:950, image:"https://images.unsplash.com/photo-1594938298603-eb8d2c81cf84?w=400&h=530&fit=crop&q=80" },
+  { id:5, name:"Emerald Green Lehenga Choli", category:"lehenga", price:3200, oldPrice:4000, image:"https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400&h=530&fit=crop&q=80", badge:"Bridal" },
+  { id:6, name:"Ivory Chiffon Tops & Pants", category:"tops", price:750, image:"https://images.unsplash.com/photo-1614869068432-adb76b1ee07b?w=400&h=530&fit=crop&q=80" },
+  { id:7, name:"Mustard Printed Cotton Kurti", category:"kurti", price:680, oldPrice:900, image:"https://images.unsplash.com/photo-1553835973-dec43bfddbeb?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:8, name:"Wine Red Party Gown", category:"gown", price:2600, image:"https://images.unsplash.com/photo-1569315590672-893bc1b07d97?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:9, name:"Sky Blue Salwar Set Dupatta", category:"salwar", price:1250, oldPrice:1600, image:"https://images.unsplash.com/photo-1624006389438-c03488175975?w=400&h=530&fit=crop&q=80" },
+  { id:10, name:"Purple Mirror Lehenga Choli", category:"lehenga", price:3800, oldPrice:5000, image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=400&h=530&fit=crop&q=80", badge:"Bridal" },
+  { id:11, name:"Coral Embroidered Blouse", category:"tops", price:580, image:"https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?w=400&h=530&fit=crop&q=80" },
+  { id:12, name:"Teal Block Print Kurti", category:"kurti", price:720, oldPrice:950, image:"https://images.unsplash.com/photo-1558171813-0ebbf55b9e3e?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:13, name:"Sequin Leaf Formal Gown", category:"gown", price:3400, image:"https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:14, name:"Lavender Kurta Pants Set", category:"kurti", price:900, image:"https://images.unsplash.com/photo-1602810319428-019690571b5b?w=400&h=530&fit=crop&q=80" },
+  { id:15, name:"Golden Yellow Lehenga Set", category:"lehenga", price:2900, oldPrice:3600, image:"https://images.unsplash.com/photo-1609183172504-f0ae9c1e8c70?w=400&h=530&fit=crop&q=80", badge:"Festive" },
+  { id:16, name:"White Eyelet Casual Top", category:"tops", price:520, image:"https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=530&fit=crop&q=80" },
+  { id:17, name:"Maroon Ethnic Kurta Pant Set", category:"salwar", price:1380, oldPrice:1700, image:"https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=400&h=530&fit=crop&q=80", badge:"Hot" },
+  { id:18, name:"Olive Cotton A-line Kurti", category:"kurti", price:620, image:"https://images.unsplash.com/photo-1596813362035-2b31dc21d8e2?w=400&h=530&fit=crop&q=80" },
+  { id:19, name:"Deep Red Velvet Party Dress", category:"gown", price:2100, oldPrice:2700, image:"https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:20, name:"Cream Two-piece Co-ord Set", category:"tops", price:1100, image:"https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:21, name:"Orange Floral Kurti Dupatta", category:"kurti", price:980, oldPrice:1300, image:"https://images.unsplash.com/photo-1582552938357-32b906df40cb?w=400&h=530&fit=crop&q=80" },
+  { id:22, name:"Pink Chiffon Salwar Set", category:"salwar", price:1350, image:"https://images.unsplash.com/photo-1591085686350-798c0f9faa7f?w=400&h=530&fit=crop&q=80" },
+  { id:23, name:"Navy Blue Embellished Lehenga", category:"lehenga", price:4200, oldPrice:5500, image:"https://images.unsplash.com/photo-1470309864661-68328b2cd0a5?w=400&h=530&fit=crop&q=80", badge:"Bridal" },
+  { id:24, name:"Sage Green Summer Blouse", category:"tops", price:490, image:"https://images.unsplash.com/photo-1588117305388-c2631a279f82?w=400&h=530&fit=crop&q=80" },
+  { id:25, name:"Burnt Orange Block Print Kurti", category:"kurti", price:760, oldPrice:1000, image:"https://images.unsplash.com/photo-1616216540778-7a929df3e0a3?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:26, name:"Blush Pink Anarkali Gown", category:"gown", price:1900, image:"https://images.unsplash.com/photo-1603189343302-e603f7add05a?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:27, name:"Grey Casual Cotton Salwar Set", category:"salwar", price:1100, oldPrice:1450, image:"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&h=530&fit=crop&q=80" },
+  { id:28, name:"Turquoise Embroidered Kurti", category:"kurti", price:830, image:"https://images.unsplash.com/photo-1584043720379-b56cd9199c94?w=400&h=530&fit=crop&q=80" },
+  { id:29, name:"Fuchsia Party Lehenga Dupatta", category:"lehenga", price:3100, oldPrice:4200, image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=400&h=530&fit=crop&q=80", badge:"Festive" },
+  { id:30, name:"Mint Green Flowy Summer Dress", category:"gown", price:1650, image:"https://images.unsplash.com/photo-1572804013427-4d7ca7268217?w=400&h=530&fit=crop&q=80" },
+  { id:31, name:"Black Lace Evening Blouse", category:"tops", price:680, oldPrice:900, image:"https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=530&fit=crop&q=80", badge:"New" },
+  { id:32, name:"Crimson Silk Salwar Kameez", category:"salwar", price:1600, image:"https://images.unsplash.com/photo-1512361436605-a484bdb34b5f?w=400&h=530&fit=crop&q=80", badge:"Hot" },
+  { id:33, name:"Ivory A-Line Kurti Pant", category:"kurti", price:790, oldPrice:1050, image:"https://images.unsplash.com/photo-1594938298603-eb8d2c81cf84?w=400&h=530&fit=crop&q=80" },
+  { id:34, name:"Forest Green Midi Wrap Dress", category:"gown", price:1850, image:"https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=400&h=530&fit=crop&q=80", badge:"Sale" },
+  { id:35, name:"Rose Gold Shimmer Lehenga", category:"lehenga", price:4800, oldPrice:6000, image:"https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=400&h=530&fit=crop&q=80", badge:"Bridal" },
+];
+
+// ===== CART =====
+let cart = [];
+
+function renderProducts(filter='all'){
+  const grid = document.getElementById('product-grid');
+  const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+  grid.innerHTML = filtered.map(p => `
+    <div class="product-card" data-category="${p.category}">
+      ${p.badge ? `<span class="badge">${p.badge}</span>` : ''}
+      <img class="product-img" src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=400&h=530&fit=crop&q=80'" />
+      <div class="product-info">
+        <div class="product-category">${categoryLabel(p.category)}</div>
+        <h3>${p.name}</h3>
+        <div class="product-meta">
+          <div>
+            ${p.oldPrice ? `<span class="product-old-price">৳${p.oldPrice}</span>` : ''}
+            <span class="product-price">৳${p.price}</span>
+          </div>
+        </div>
+        <button class="add-to-cart-btn" onclick="addToCart(${p.id})">Add to Cart</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function categoryLabel(c){
+  return {kurti:'Kurti',salwar:'Salwar Kameez',gown:'Gown & Dress',tops:'Tops & Blouse',lehenga:'Lehenga'}[c] || c;
+}
+
+function filterProducts(cat, btn){
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts(cat);
+}
+
+function addToCart(id){
+  const p = products.find(x => x.id === id);
+  const existing = cart.find(x => x.id === id);
+  if(existing){ existing.qty++; }
+  else { cart.push({...p, qty:1}); }
+  updateCart();
+  showToast(`✓ "${p.name}" added to cart`);
+}
+
+function removeFromCart(id){
+  cart = cart.filter(x => x.id !== id);
+  updateCart();
+}
+
+function changeQty(id, delta){
+  const item = cart.find(x => x.id === id);
+  if(item){ item.qty = Math.max(1, item.qty + delta); }
+  updateCart();
+}
+
+function updateCart(){
+  const count = cart.reduce((s,i) => s + i.qty, 0);
+  document.getElementById('cart-count').textContent = count;
+  const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  document.getElementById('cart-total-price').textContent = '৳' + total.toLocaleString();
+
+  const cartItemsDiv = document.getElementById('cart-items');
+  const emptyDiv = document.getElementById('cart-empty');
+
+  if(cart.length === 0){
+    cartItemsDiv.innerHTML = '';
+    cartItemsDiv.appendChild(emptyDiv);
+    emptyDiv.style.display = 'block';
+  } else {
+    cartItemsDiv.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <img src="${item.image}" alt="${item.name}" onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=100&h=120&fit=crop'" />
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">৳${item.price.toLocaleString()}</div>
+          <div class="cart-item-qty">
+            <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+          </div>
+        </div>
+        <button class="remove-item" onclick="removeFromCart(${item.id})">✕</button>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleCart(){
+  const panel = document.getElementById('cart-panel');
+  const overlay = document.getElementById('cart-overlay');
+  panel.classList.toggle('open');
+  overlay.classList.toggle('open');
+}
+
+function buildOrderText(){
+  if(cart.length === 0) return null;
+  let text = "Hello Risha Boutique! I'd like to order:\n\n";
+  cart.forEach(i => { text += `• ${i.name} x${i.qty} = ৳${(i.price*i.qty).toLocaleString()}\n`; });
+  const total = cart.reduce((s,i) => s + i.price*i.qty, 0);
+  text += `\nTotal: ৳${total.toLocaleString()}\n\nPlease confirm availability. Thank you! 🙏`;
+  return encodeURIComponent(text);
+}
+
+function orderWhatsApp(){
+  const txt = buildOrderText();
+  if(!txt){ showToast('Your cart is empty!'); return; }
+  window.open(`https://wa.me/8801585241556?text=${txt}`, '_blank');
+}
+
+function orderMessenger(){
+  const txt = buildOrderText();
+  if(!txt){ showToast('Your cart is empty!'); return; }
+  window.open('https://m.me/rishaBoutique', '_blank');
+}
+
+function checkout(){
+  if(cart.length === 0){ showToast('Your cart is empty!'); return; }
+  const name = prompt("Please enter your name:");
+  const phone = prompt("Your phone number for delivery:");
+  const address = prompt("Your delivery address:");
+  if(name && phone && address){
+    let txt = `Hello Risha Boutique!\n\nNew Order:\n\nName: ${name}\nPhone: ${phone}\nAddress: ${address}\n\nItems:\n`;
+    cart.forEach(i => { txt += `• ${i.name} x${i.qty} = ৳${(i.price*i.qty).toLocaleString()}\n`; });
+    const total = cart.reduce((s,i) => s + i.price*i.qty, 0);
+    txt += `\nTotal: ৳${total.toLocaleString()}\n\nPlease confirm. Thank you! 🙏`;
+    window.open(`https://wa.me/8801585241556?text=${encodeURIComponent(txt)}`, '_blank');
+    cart = [];
+    updateCart();
+    toggleCart();
+    showToast('Order sent! We\'ll confirm soon. 🎉');
+  }
+}
+
+function sendWhatsAppMessage(){
+  const name = document.getElementById('msg-name').value.trim();
+  const phone = document.getElementById('msg-phone').value.trim();
+  const body = document.getElementById('msg-body').value.trim();
+  if(!name || !body){ showToast('Please fill in your name and message.'); return; }
+  const txt = `Hello Risha Boutique!\n\nName: ${name}\nPhone: ${phone||'Not provided'}\n\nMessage: ${body}`;
+  window.open(`https://wa.me/8801585241556?text=${encodeURIComponent(txt)}`, '_blank');
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Init
+renderProducts();
+updateCart();
+</script>
+</body>
+</html>
